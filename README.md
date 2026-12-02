@@ -26,6 +26,12 @@
 
 ## 📝 更新说明
 
+（2026-12-02）
+
+- **修复自动续期失败**：GitHub 托管运行器镜像升级到 Ubuntu 26.04 后不再提供 Python 3.9，导致 `Set up Python` 步骤报错 `The version '3.9' with architecture 'x64' was not found for Ubuntu 26.04.`。工作流已改用 **Python 3.12**，并把 `actions/checkout` 与 `actions/setup-python` 升级到 `v7`（均运行在 Node 24 上），每月 1 日的定时任务恢复正常。
+- **已验证**：手动触发了一次完整运行，Checkout / Set up Python / 安装依赖 / 执行续期脚本 / SMTP 邮件推送全部成功，并已收到汇总邮件。
+- **对 Fork 用户的影响**：如果你之前 Fork 了本仓库，请同步更新 `.github/workflows/renew.yml` 中的 `python-version` 与 action 版本，否则你的定时任务仍会失败。
+
 （2026-08-25）
 
 - **多账号支持**：从单账号升级为多账号模式，支持同时配置最多 10 个 DNSHE 账号（`DNSHE_API_KEY_1` / `DNSHE_API_SECRET_1` 起，依次编号）。
@@ -137,6 +143,25 @@
 - **最小权限**：建议仅为该脚本配置必要的 API 访问权限。
 
 - **多账号密钥**：每个账号的密钥独立管理，轮换时只需更新对应编号的 Secret，不影响其他账号。
+
+***
+
+## 🛠️ 故障排查：`Set up Python` 失败
+
+如果你 Fork 的仓库在运行时看到如下错误：
+
+```
+The version '3.9' with architecture 'x64' was not found for Ubuntu 26.04.
+```
+
+**原因**：GitHub 已将 `ubuntu-latest` 运行器从 Ubuntu 24.04 切换到 26.04，新版镜像及 `actions/python-versions` 清单中已移除 Python 3.9（该版本于 2025 年 10 月停止维护）。
+
+**解决方式（二选一）**：
+
+1. **推荐**：编辑 `.github/workflows/renew.yml`，把 `python-version: '3.9'` 改为 `python-version: '3.12'`，并将 `actions/checkout` / `actions/setup-python` 升级到 `v7`，提交后手动运行一次 `Run workflow` 验证。
+2. **临时**：把 `runs-on: ubuntu-latest` 改为 `runs-on: ubuntu-24.04`，可继续使用旧镜像上的 Python 3.9；但旧镜像终将下线，不建议长期使用。
+
+修改后可在 Actions 页面点击 `Run workflow` 立即验证。正常情况下约 20 秒内完成全部步骤，并在脚本结束后数秒至十几秒内收到 SMTP 汇总邮件（无论是否有域名需要续期，都会发一封汇总报告）。
 
 ***
 
